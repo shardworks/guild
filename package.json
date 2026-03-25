@@ -1,0 +1,11 @@
+{
+  "name": "guild-shardworks",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "help": "nsg consult steward"
+  },
+  "dependencies": {
+    "@shardworks/nexus": "^0.1.46"
+  }
+}

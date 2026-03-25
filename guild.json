@@ -1,0 +1,113 @@
+{
+  "name": "shardworks",
+  "nexus": "0.1.46",
+  "model": "sonnet",
+  "workshops": {},
+  "roles": {
+    "steward": {
+      "seats": 1,
+      "tools": [
+        "commission-create",
+        "commission-list",
+        "commission-show",
+        "commission-update",
+        "commission-check",
+        "anima-create",
+        "anima-list",
+        "anima-show",
+        "anima-update",
+        "anima-remove",
+        "workshop-create",
+        "workshop-register",
+        "workshop-list",
+        "workshop-show",
+        "workshop-remove",
+        "tool-install",
+        "tool-remove",
+        "tool-list",
+        "clock-list",
+        "clock-tick",
+        "clock-run",
+        "work-list",
+        "work-show",
+        "work-update",
+        "work-check",
+        "piece-list",
+        "piece-show",
+        "piece-update",
+        "piece-check",
+        "job-list",
+        "job-show",
+        "job-update",
+        "job-check",
+        "stroke-list",
+        "stroke-show",
+        "session-list",
+        "session-show",
+        "event-list",
+        "event-show",
+        "nexus-version",
+        "signal"
+      ],
+      "instructions": "roles/steward.md"
+    },
+    "artificer": {
+      "seats": null,
+      "tools": [
+        "commission-show",
+        "work-show",
+        "piece-show",
+        "job-show",
+        "job-update",
+        "job-check",
+        "stroke-create",
+        "stroke-list",
+        "stroke-show",
+        "stroke-update",
+        "signal"
+      ],
+      "instructions": "roles/artificer.md"
+    }
+  },
+  "baseTools": [],
+  "tools": {},
+  "engines": {},
+  "curricula": {},
+  "temperaments": {},
+  "clockworks": {
+    "events": {
+      "craft.question": {
+        "description": "An artificer encountered a design decision outside the commission scope that needs attention.",
+        "schema": {
+          "summary": "string",
+          "workshop": "string",
+          "commission": "string?",
+          "context": "string?"
+        }
+      },
+      "craft.debt": {
+        "description": "An artificer observed tech debt or a code smell but intentionally did not address it.",
+        "schema": {
+          "summary": "string",
+          "workshop": "string",
+          "commission": "string?",
+          "location": "string?"
+        }
+      }
+    },
+    "standingOrders": [
+      {
+        "on": "commission.posted",
+        "run": "workshop-prepare"
+      },
+      {
+        "on": "commission.ready",
+        "summon": "artificer"
+      },
+      {
+        "on": "commission.session.ended",
+        "run": "workshop-merge"
+      }
+    ]
+  }
+}
