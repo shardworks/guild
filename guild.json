@@ -2,7 +2,12 @@
   "name": "shardworks",
   "nexus": "0.1.46",
   "model": "sonnet",
-  "workshops": {},
+  "workshops": {
+    "guild-monitor": {
+      "remoteUrl": "https://github.com/shardworks/guild-monitor.git",
+      "addedAt": "2026-03-25T19:26:34.631Z"
+    }
+  },
   "roles": {
     "steward": {
       "seats": 1,
@@ -69,54 +74,7 @@
       "instructions": "roles/artificer.md"
     }
   },
-  "baseTools": [
-    "tool-install",
-    "tool-remove",
-    "tool-list",
-    "commission-create",
-    "commission-list",
-    "commission-show",
-    "commission-update",
-    "anima-create",
-    "anima-list",
-    "anima-show",
-    "anima-update",
-    "anima-remove",
-    "workshop-create",
-    "workshop-register",
-    "workshop-list",
-    "workshop-show",
-    "workshop-remove",
-    "clock-list",
-    "clock-tick",
-    "clock-run",
-    "nexus-version",
-    "signal",
-    "work-create",
-    "work-list",
-    "work-show",
-    "work-update",
-    "piece-create",
-    "piece-list",
-    "piece-show",
-    "piece-update",
-    "job-create",
-    "job-list",
-    "job-show",
-    "job-update",
-    "stroke-create",
-    "stroke-list",
-    "stroke-show",
-    "stroke-update",
-    "session-list",
-    "session-show",
-    "event-list",
-    "event-show",
-    "job-check",
-    "piece-check",
-    "work-check",
-    "commission-check"
-  ],
+  "baseTools": [],
   "tools": {
     "tool-install": {
       "upstream": "@shardworks/nexus-stdlib",
@@ -414,6 +372,10 @@
       "upstream": null,
       "installedAt": "2026-03-25T19:25:27.091Z",
       "bundle": "@shardworks/guild-starter-kit@0.1.46"
+    },
+    "artificer-essentials": {
+      "upstream": null,
+      "installedAt": "2026-03-25T21:30:00.000Z"
     }
   },
   "temperaments": {
