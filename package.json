@@ -6,6 +6,7 @@
     "help": "nsg consult steward"
   },
   "dependencies": {
-    "@shardworks/nexus": "^0.1.46"
+    "@shardworks/nexus": "^0.1.46",
+    "@shardworks/nexus-stdlib": "^0.1.46"
   }
 }
