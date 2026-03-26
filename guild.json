@@ -33,7 +33,6 @@
         "clock-list",
         "clock-tick",
         "clock-run",
-        "stroke-list",
         "stroke-show",
         "session-list",
         "session-show",
@@ -60,7 +59,6 @@
       "seats": null,
       "tools": [
         "commission-show",
-        "stroke-list",
         "stroke-show",
         "stroke-update",
         "signal",
@@ -204,12 +202,6 @@
     "signal": {
       "upstream": "@shardworks/nexus-stdlib",
       "installedAt": "2026-03-25T19:25:27.656Z",
-      "package": "@shardworks/nexus-stdlib",
-      "bundle": "@shardworks/guild-starter-kit@0.1.46"
-    },
-    "stroke-list": {
-      "upstream": "@shardworks/nexus-stdlib",
-      "installedAt": "2026-03-25T19:25:27.660Z",
       "package": "@shardworks/nexus-stdlib",
       "bundle": "@shardworks/guild-starter-kit@0.1.46"
     },
