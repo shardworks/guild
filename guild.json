@@ -1,11 +1,15 @@
 {
   "name": "shardworks",
-  "nexus": "0.1.69",
+  "nexus": "0.1.80",
   "model": "sonnet",
   "workshops": {
     "guild-monitor": {
       "remoteUrl": "https://github.com/shardworks/guild-monitor.git",
       "addedAt": "2026-03-25T19:26:34.631Z"
+    },
+    "nexus": {
+      "remoteUrl": "git@github.com:shardworks/nexus.git",
+      "addedAt": "2026-03-26T22:30:05.200Z"
     }
   },
   "roles": {
@@ -317,6 +321,12 @@
       "installedAt": "2026-03-25T19:25:27.663Z",
       "package": "@shardworks/nexus-stdlib",
       "bundle": "@shardworks/guild-starter-kit@0.1.46"
+    },
+    "summon-engine": {
+      "upstream": null,
+      "installedAt": "2026-03-26T16:18:24.648Z",
+      "package": "@shardworks/nexus-stdlib",
+      "bundle": "@shardworks/guild-starter-kit@0.1.70"
     }
   },
   "curricula": {
@@ -369,11 +379,12 @@
         "run": "workshop-prepare"
       },
       {
-        "on": "commission.ready",
-        "summon": "artificer"
+        "on": "mandate.ready",
+        "summon": "artificer",
+        "prompt": "You have been assigned a commission.\n\n{{writ.title}}\n\n{{writ.description}}"
       },
       {
-        "on": "commission.session.ended",
+        "on": "mandate.completed",
         "run": "workshop-merge"
       }
     ]
