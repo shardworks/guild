@@ -1,6 +1,6 @@
 {
   "name": "shardworks",
-  "nexus": "0.1.46",
+  "nexus": "0.1.69",
   "model": "sonnet",
   "workshops": {
     "guild-monitor": {
@@ -55,7 +55,16 @@
         "signal",
         "clock-start",
         "clock-stop",
-        "clock-status"
+        "clock-status",
+        "create-writ",
+        "list-writs",
+        "show-writ",
+        "fail-writ",
+        "complete-session",
+        "convene",
+        "conversation-list",
+        "conversation-show",
+        "conversation-end"
       ],
       "instructions": "roles/steward.md"
     },
@@ -72,7 +81,12 @@
         "stroke-list",
         "stroke-show",
         "stroke-update",
-        "signal"
+        "signal",
+        "create-writ",
+        "list-writs",
+        "show-writ",
+        "fail-writ",
+        "complete-session"
       ],
       "instructions": "roles/artificer.md"
     }
@@ -208,12 +222,6 @@
     "signal": {
       "upstream": "@shardworks/nexus-stdlib",
       "installedAt": "2026-03-25T19:25:27.656Z",
-      "package": "@shardworks/nexus-stdlib",
-      "bundle": "@shardworks/guild-starter-kit@0.1.46"
-    },
-    "work-create": {
-      "upstream": "@shardworks/nexus-stdlib",
-      "installedAt": "2026-03-25T19:25:27.657Z",
       "package": "@shardworks/nexus-stdlib",
       "bundle": "@shardworks/guild-starter-kit@0.1.46"
     },
@@ -372,6 +380,60 @@
       "installedAt": "2026-03-26T02:54:24.241Z",
       "package": "@shardworks/nexus-stdlib",
       "bundle": "@shardworks/guild-starter-kit@0.1.55"
+    },
+    "create-writ": {
+      "upstream": null,
+      "installedAt": "2026-03-26T15:31:11.689Z",
+      "package": "@shardworks/nexus-stdlib",
+      "bundle": "@shardworks/guild-starter-kit@0.1.69"
+    },
+    "list-writs": {
+      "upstream": null,
+      "installedAt": "2026-03-26T15:31:11.689Z",
+      "package": "@shardworks/nexus-stdlib",
+      "bundle": "@shardworks/guild-starter-kit@0.1.69"
+    },
+    "show-writ": {
+      "upstream": null,
+      "installedAt": "2026-03-26T15:31:11.689Z",
+      "package": "@shardworks/nexus-stdlib",
+      "bundle": "@shardworks/guild-starter-kit@0.1.69"
+    },
+    "fail-writ": {
+      "upstream": null,
+      "installedAt": "2026-03-26T15:31:11.689Z",
+      "package": "@shardworks/nexus-stdlib",
+      "bundle": "@shardworks/guild-starter-kit@0.1.69"
+    },
+    "complete-session": {
+      "upstream": null,
+      "installedAt": "2026-03-26T15:31:11.689Z",
+      "package": "@shardworks/nexus-stdlib",
+      "bundle": "@shardworks/guild-starter-kit@0.1.69"
+    },
+    "convene": {
+      "upstream": null,
+      "installedAt": "2026-03-26T15:31:11.689Z",
+      "package": "@shardworks/nexus-stdlib",
+      "bundle": "@shardworks/guild-starter-kit@0.1.69"
+    },
+    "conversation-list": {
+      "upstream": null,
+      "installedAt": "2026-03-26T15:31:11.689Z",
+      "package": "@shardworks/nexus-stdlib",
+      "bundle": "@shardworks/guild-starter-kit@0.1.69"
+    },
+    "conversation-show": {
+      "upstream": null,
+      "installedAt": "2026-03-26T15:31:11.689Z",
+      "package": "@shardworks/nexus-stdlib",
+      "bundle": "@shardworks/guild-starter-kit@0.1.69"
+    },
+    "conversation-end": {
+      "upstream": null,
+      "installedAt": "2026-03-26T15:31:11.689Z",
+      "package": "@shardworks/nexus-stdlib",
+      "bundle": "@shardworks/guild-starter-kit@0.1.69"
     }
   },
   "engines": {
