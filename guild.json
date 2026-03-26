@@ -33,7 +33,6 @@
         "clock-list",
         "clock-tick",
         "clock-run",
-        "piece-check",
         "job-list",
         "job-show",
         "job-update",
@@ -289,12 +288,6 @@
       "bundle": "@shardworks/guild-starter-kit@0.1.46"
     },
     "job-check": {
-      "upstream": "@shardworks/nexus-stdlib",
-      "installedAt": "2026-03-25T19:25:27.662Z",
-      "package": "@shardworks/nexus-stdlib",
-      "bundle": "@shardworks/guild-starter-kit@0.1.46"
-    },
-    "piece-check": {
       "upstream": "@shardworks/nexus-stdlib",
       "installedAt": "2026-03-25T19:25:27.662Z",
       "package": "@shardworks/nexus-stdlib",
