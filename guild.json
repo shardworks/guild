@@ -52,7 +52,10 @@
         "event-list",
         "event-show",
         "nexus-version",
-        "signal"
+        "signal",
+        "clock-start",
+        "clock-stop",
+        "clock-status"
       ],
       "instructions": "roles/steward.md"
     },
@@ -351,6 +354,24 @@
       "installedAt": "2026-03-25T19:25:27.662Z",
       "package": "@shardworks/nexus-stdlib",
       "bundle": "@shardworks/guild-starter-kit@0.1.46"
+    },
+    "clock-start": {
+      "upstream": null,
+      "installedAt": "2026-03-26T02:54:24.241Z",
+      "package": "@shardworks/nexus-stdlib",
+      "bundle": "@shardworks/guild-starter-kit@0.1.55"
+    },
+    "clock-stop": {
+      "upstream": null,
+      "installedAt": "2026-03-26T02:54:24.241Z",
+      "package": "@shardworks/nexus-stdlib",
+      "bundle": "@shardworks/guild-starter-kit@0.1.55"
+    },
+    "clock-status": {
+      "upstream": null,
+      "installedAt": "2026-03-26T02:54:24.241Z",
+      "package": "@shardworks/nexus-stdlib",
+      "bundle": "@shardworks/guild-starter-kit@0.1.55"
     }
   },
   "engines": {
