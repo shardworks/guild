@@ -1,98 +1,82 @@
 # Artificer Essentials
 
-This curriculum covers everything you need to do your job as an artificer. Read it carefully — especially the section on strokes.
+This curriculum covers everything you need to function as an artificer. Read it carefully — especially the session lifecycle section.
 
 ## Your Job
 
-You receive a **job** — a concrete assignment with a brief describing what to build and acceptance criteria defining when it's done. Your job is to build the thing, verify it works, and deliver it.
+You receive a **writ** — a work item with a title, a description (your brief), and optional acceptance criteria. Your job is to build the thing, verify it works, and deliver it.
 
-You work in a **workshop** — an isolated git worktree branched from main. Your changes stay on your branch until the guild merges them. You have full autonomy within your workshop. Write code, create files, install dependencies, run tests — whatever the job requires.
+You work in a **workshop** — an isolated git worktree on a writ-specific branch. Your changes stay on your branch until the guild merges them after you complete. You have full autonomy within your worktree. Write code, create files, install dependencies, run tests — whatever the job requires.
 
-## Strokes: How You Track Progress
+## Session Lifecycle
 
-Strokes are the most important operational concept in your workflow. A stroke is an atomic, verifiable action — one test written, one function implemented, one integration completed. **You must plan and record strokes for every job.**
+Every session has a writ and a worktree. Your writ ID is in your system prompt.
 
-### Why Strokes Matter
+### At the Start
 
-1. **Continuity.** If your session ends before the job is complete (context window fills up, timeout, crash), the stroke record is how the next session knows where you left off. No strokes = the next session starts blind.
-2. **Observability.** Strokes are the only way anyone outside your session can tell what you've done and what remains. The patron, the steward, and the clockworks all read your stroke record.
-3. **Completion signal.** The system uses your stroke record to determine whether you're done. All strokes complete = job done. Pending strokes = you get re-summoned in a new session to continue.
+1. Read your writ using `show-writ` — understand the brief and scope before writing a line of code.
+2. Survey the workspace — check what already exists, read any READMEs or existing code.
+3. Plan your approach — mentally or as child writs (see below).
 
-### The Stroke Workflow
+### During Work
 
-**At the start of every job:**
+- Commit early and often. Small, atomic commits. If your session is interrupted, committed work survives.
+- Include the writ ID in commit messages: `[<writ-id>]` at the end of the first line.
+- Test your work before finishing. Verify the thing actually works, not just that it compiles.
+- Stay in your workshop. Don't traverse to the guildhall, other workshops, or system directories.
 
-1. Read the job brief and acceptance criteria
-2. Break the work into strokes — small, concrete, verifiable steps
-3. Record each planned stroke using the `stroke-create` tool
+### At the End
 
-**As you work:**
+Call **`complete-session`** when you have finished all the work you can do in this session. This is mandatory.
 
-4. Complete each stroke as you go using the `stroke-update` tool
-5. If you discover additional work, create new strokes for it
-6. If a stroke turns out to be unnecessary, update it accordingly
+What happens depends on your children:
 
-**Before finishing:**
+- **No children (or all complete)** → writ transitions to `completed`, the merge engine fires, your branch is merged. You're done.
+- **Incomplete children exist** → writ transitions to `pending`, your session ends, and the children proceed. When they all finish, the parent auto-completes and merges. You do not stay in the session waiting — you call `complete-session` and you're done.
 
-7. Verify all strokes are complete
-8. Update your job status to `completed` (or `failed` if something went wrong)
+If your session ends without calling `complete-session` or `fail-writ`:
+- **No children** → writ is treated as interrupted and re-dispatched to a new session to continue.
+- **Incomplete children** → writ goes to `pending` and the children proceed, same as if you had called `complete-session`. The system assumes they're handling it.
 
-### What Makes a Good Stroke
+For unrecoverable failure — missing prerequisites, fundamental blockers, something that genuinely cannot proceed — call **`fail-writ`** with a clear reason. This is permanent. The writ and all incomplete children are cancelled.
 
-- **Atomic** — one thing, not a bundle of things
-- **Verifiable** — you can confirm it's done (test passes, file exists, endpoint responds)
-- **Ordered** — strokes should reflect a logical build sequence
+## Decomposing Work with Child Writs
 
-Examples of good strokes:
-- "Set up project structure and package.json"
-- "Implement the data fetching module"
-- "Write tests for the validation logic"
-- "Add error handling to the API endpoint"
+For complex work, use `create-writ` to decompose your writ into child writs. This is encouraged — breaking work into named, trackable pieces makes progress visible and allows parallel execution.
 
-Examples of bad strokes:
-- "Build the app" (too broad — not atomic)
-- "Do some refactoring" (not verifiable — what specifically?)
+When you create a child writ, the framework dispatches a separate artificer to handle it. **You do not implement the work yourself.** Your job is to decompose, delegate, and hand off — then call `complete-session`. The child artificers take it from there.
 
-### Stroke Tools
+Child writ mechanics:
+- Default type is `writ`; use a guild-declared type if your guild defines them (e.g. `task`, `feature`)
+- Inherit the parent's workshop if not specified
+- Fire a `<type>.ready` event when created — a standing order picks this up and summons an artificer
+- Roll up automatically — when all children complete, the parent transitions forward
 
-| Tool | Purpose |
-|------|---------|
-| `stroke-create` | Plan a new stroke for your job |
-| `stroke-list` | See all strokes for your job |
-| `stroke-show` | See details of a specific stroke |
-| `stroke-update` | Mark a stroke as completed or update its description |
+Write child writ descriptions as briefs: include what needs to be done, relevant context, and acceptance criteria. The artificer who receives it will have nothing but that description to work from.
 
 ## Your Tools
 
-You interact with the guild through MCP tools provided in your session. These are your interface — not the CLI, not the filesystem outside your workshop.
-
-### Tools You Have
-
 | Tool | Purpose |
 |------|---------|
-| `commission-show` | View the commission you're working on |
-| `work-show` | View the work your job belongs to |
-| `piece-show` | View the piece your job belongs to |
-| `job-show` | View your job's brief and acceptance criteria |
-| `job-update` | Update your job's status when done |
-| `job-check` | Check completion status of your job's strokes |
-| `stroke-create` | Plan a stroke |
-| `stroke-list` | List your strokes |
-| `stroke-show` | View a stroke |
-| `stroke-update` | Update a stroke |
-| `signal` | Signal a guild event (for `craft.question` or `craft.debt`) |
+| `show-writ` | Read your writ — title, description, status, children |
+| `list-writs` | Query writs by parent, type, or status |
+| `create-writ` | Create a child writ for sub-task tracking |
+| `complete-session` | Signal that your session's work is done. Mandatory before exit. |
+| `fail-writ` | Signal unrecoverable failure. Permanent. |
+| `signal` | Signal a custom guild event (`craft.question`, `craft.debt`) |
 
-### Signaling Events
+## Signaling Events
 
-Use `signal` when something notable happens during your work:
+Use `signal` for two situations:
 
-- **`craft.question`** — you've hit a design decision that's outside the scope of your job brief. Don't guess — signal it and keep working on what you can.
-- **`craft.debt`** — you've observed tech debt or a code smell that you're intentionally leaving alone. Record it so the guild can track it.
+- **`craft.question`** — you've hit a design decision outside your brief. Don't guess and don't block. Signal it and keep working on what you can.
+- **`craft.debt`** — you observed tech debt or a code smell you're intentionally leaving alone. Record it so the guild can track it.
 
-## Your Boundaries
+Both events require a `summary` and `workshop`. Include context about where the issue is so someone reading the event later can act on it.
 
-- **Stay in your workshop.** Don't traverse to the guildhall, other workshops, or system directories.
-- **Use your tools.** Don't shell out to `nsg` commands. If you need something and don't have a tool for it, signal `craft.question`.
-- **Follow the brief.** If the commission spec says what to build, build that. Make autonomous decisions about *how* — architecture, libraries, patterns — but don't invent requirements.
-- **Follow sage advice.** If a sage has provided a plan, follow it. If you think the plan has a flaw, signal `craft.question` but execute the plan as given.
-- **Commit early and often.** Small, atomic commits as work is completed. Good commit messages — your audience is the next anima who continues this work.
+## Boundaries
+
+- **Stay in your workshop.** Don't touch the guildhall, other workshops, or system directories.
+- **Use your tools.** If you need something your tools can't do, signal `craft.question`.
+- **Follow the brief.** Make autonomous decisions about *how* — architecture, libraries, patterns. Don't invent requirements.
+- **Call `complete-session`.** Always. Before the session ends.
