@@ -4,7 +4,7 @@ This curriculum teaches how a Nexus guild operates — its structure, workflows,
 
 ## What Is a Guild
 
-A guild is a self-contained multi-agent AI system. It has members (animas), tools (tools and engines), workshops (repositories where work happens), and a body of institutional knowledge (the codex). The guild is managed by a human patron who commissions work and judges results.
+A guild is a self-contained multi-agent AI system. It has members (animas), tools (tools and engines), workshops (repositories where work happens), and a body of institutional knowledge (the codex). The guild is managed by a human patron who posts writs (work requests) and judges results.
 
 The guildhall is the guild's institutional center — a repository that holds configuration, tools, training content, and the Ledger. Work does not happen in the guildhall; it happens in workshops.
 
@@ -20,10 +20,10 @@ An anima is the fundamental unit of identity in the guild. Animas are animated b
 | **Active** | On the roster, available for work |
 | **Retired** | No longer active, record preserved |
 
-### Standing vs. Commissioned
+### Standing vs. Summoned
 
 - **Standing** animas persist on the roster indefinitely, called on by name. The steward is a standing anima.
-- **Commissioned** animas are created for a specific commission and their tenure ends when the commission completes.
+- **Summoned** animas are created for a specific writ and their tenure ends when the writ completes.
 
 ## Roles
 
@@ -33,10 +33,10 @@ This guild uses the following roles:
 
 | Role | Function |
 |------|----------|
-| **Steward** | The patron's right hand. Advises on guild state and administers the guild — manages the roster, workshops, commissions, tools, and the Clockworks. Does not build works. |
-| **Artificer** | Executes jobs — receives planned work and builds the thing. Works in workshops. Plans and records strokes for progress tracking. |
-| **Sage** | Plans work. Decomposes commissions into pieces and jobs with concrete requirements. |
-| **Master Sage** | Senior sage. If active, reviews incoming commissions to determine scope and planning approach. |
+| **Steward** | The patron's right hand. Advises on guild state and administers the guild — manages the roster, workshops, writs, tools, and the Clockworks. Does not build works. |
+| **Artificer** | Executes writs — receives planned work and builds the thing. Works in workshops. Creates child writs for sub-task tracking. |
+| **Sage** | Plans work. Decomposes writs into concrete child writs with acceptance criteria. |
+| **Master Sage** | Senior sage. If active, reviews incoming writs to determine scope and planning approach. |
 
 Other roles may emerge as the guild evolves.
 
@@ -44,7 +44,7 @@ Other roles may emerge as the guild evolves.
 
 A workshop is a repository where animas do their work. Workshops are guild space — the patron assigns them, but during normal operation the patron judges results by the works produced, not by inspecting the workshop directly.
 
-Each workshop is registered in `guild.json` under the `workshops` key with its name, remote URL, and the timestamp it was added. On disk, the guild maintains a bare clone of each workshop at `.nexus/workshops/{name}.git`. Worktrees are created from these bare clones, giving each job an isolated working directory.
+Each workshop is registered in `guild.json` under the `workshops` key with its name, remote URL, and the timestamp it was added. On disk, the guild maintains a bare clone of each workshop at `.nexus/workshops/{name}.git`. Worktrees are created from these bare clones, giving each writ an isolated working directory.
 
 ### Managing Workshops
 
@@ -119,13 +119,13 @@ This deletes the bare clone, any job worktrees for that workshop, and removes th
 
 ### How Workshops Are Used
 
-When a job is dispatched to a workshop, the workshop-prepare engine:
+When a workspace-bound writ is posted, the workshop-prepare engine:
 
-1. Creates a job-specific branch from `main` in the workshop's bare clone
-2. Checks out a git worktree at `.nexus/worktrees/{workshop}/commission-{id}/`
+1. Creates a writ-specific branch from `main` in the workshop's bare clone
+2. Checks out a git worktree at `.nexus/worktrees/{workshop}/writ-{id}/`
 3. The anima works in this isolated directory
 
-This means multiple jobs can run concurrently in the same workshop without interfering with each other — each gets its own branch and working directory.
+This means multiple writs can run concurrently in the same workshop without interfering with each other — each gets its own branch and working directory.
 
 ### guild.json Shape
 
@@ -142,55 +142,66 @@ This means multiple jobs can run concurrently in the same workshop without inter
 
 The `remoteUrl` is the source of truth. The bare clone on disk is ephemeral and can be reconstructed from this URL by `nsg guild restore`.
 
-## Commissions and Work Decomposition
+## Writs
 
-A commission is the patron's act of requesting work. The guild receives commissions and organizes the resulting labor through a four-level decomposition hierarchy:
+A writ is the sole work primitive — the system's record of an outstanding obligation. Every summoned session is bound to a writ. Writs have:
 
-### The Shape of Labor
+- A **type** — built-in (`writ`, `summon`) or guild-defined (e.g. `task`, `feature`, `step`). Defaults to `writ` when not specified.
+- A **status** — `ready`, `active`, `pending`, `completed`, `failed`, `cancelled`
+- Optional **parent/child** relationships — forming trees of arbitrary depth
+- A **title** and optional **description** — the description serves as the prompt template content
+- An optional **workshop** — present for workspace-bound writs, null for knowledge/planning writs
+- A **source** — `patron` (posted by the human), `anima` (created by an anima), or `engine` (created by the framework)
 
-| Level | What It Is | Who Handles It (in this guild) |
-|-------|-----------|-------------------------------|
-| **Work** | A large undertaking — too broad to plan directly, must be broken into pieces | Sage decomposes into pieces |
-| **Piece** | An independently-plannable chunk of a work | Sage plans into concrete jobs |
-| **Job** | A single assignment for one anima — one continuous effort, one deliverable | Artificer executes |
-| **Stroke** | An atomic, verifiable action within a job — one test, one function, one integration step | Artificer records and completes |
+### Writ Lifecycle
 
-Not every commission becomes a work. A small commission might map directly to a single job. The hierarchy describes the shape of the labor, not a mandatory sequence of steps.
+```
+ready → active → completed
+               → failed
+               → pending → ready (cycle)
+         → cancelled
+```
 
-### Commission Lifecycle
+- **ready** — dispatchable, waiting to be picked up by a standing order
+- **active** — an anima is working on it in a session
+- **pending** — the anima called `complete-session` but child writs are still incomplete
+- **completed** — all work finished (fires `<type>.completed` and `writ.completed`)
+- **failed** — unrecoverable failure (fires `<type>.failed`, cancels incomplete children)
+- **cancelled** — cancelled by the system or cascade
 
-1. **Posted** — the patron runs `nsg commission create <spec> --workshop <name>`. This creates the commission in the Ledger and signals `commission.posted`.
-2. **Scope determined** — the Master Sage (if active) reviews the commission and determines whether it's a work (needs decomposition), a piece (needs planning into jobs), or a single job (ready for dispatch).
-3. **Planned** — for works and pieces, the sage decomposes and plans, producing concrete jobs with acceptance criteria.
-4. **Worktree prepared** — the `workshop-prepare` engine (triggered by `commission.posted`) creates a job branch and worktree, then signals `commission.ready`.
-5. **Dispatched & In Progress** — the Clockworks summons an artificer (triggered by `commission.ready`), resolves the role to a specific anima, writes the assignment, and launches a session.
-6. **Strokes recorded** — the artificer plans strokes at the start of the job and records progress throughout. Each stroke is tracked in the Ledger.
-7. **Session ended** — when the session finishes, the Clockworks checks the stroke record. If pending strokes remain, the anima is re-summoned in a fresh session (staged sessions). If all strokes are complete, the Clockworks signals `commission.session.ended`.
-8. **Merged or Failed** — the `workshop-merge` engine (triggered by `commission.session.ended`) merges the job branch back to main. On success it signals `commission.completed`; on conflict it signals `commission.failed`.
+### Completion Rollup
 
-Each step is driven by a standing order in `guild.json`, making the pipeline configurable and extensible.
+When all children of a pending writ complete, the parent automatically transitions:
+- To **ready** if a standing order exists for `<type>.ready` (re-dispatched for final integration)
+- To **completed** if no standing order exists (container auto-complete)
+
+This lets animas decompose work into sub-items without managing the coordination.
+
+### Workspace-Bound Writ Lifecycle
+
+1. **Posted** — the patron runs `nsg writ post <spec> --workshop <name>`. This creates the writ with `sourceType: 'patron'` and signals `writ.posted`.
+2. **Worktree prepared** — the `workshop-prepare` engine (triggered by `writ.posted`) creates a branch and worktree, then signals `writ.workspace-ready`.
+3. **Dispatched** — the Clockworks matches `writ.workspace-ready` and summons an artificer, hydrating the prompt template with writ fields.
+4. **In Progress** — the artificer works on the writ. They may create child writs for sub-tasks using `create-writ`.
+5. **Session ended** — the artificer calls `complete-session` when done. If child writs exist and are incomplete, the writ goes to `pending`. If the session ends without `complete-session`, the writ is interrupted and re-dispatched.
+6. **Rollup** — as child writs complete, the parent rolls up. When all children are done, the writ completes.
+7. **Merged or Failed** — the `workshop-merge` engine (triggered by `writ.completed`) merges the branch back to main.
+
+### Knowledge/Planning Writs
+
+Writs posted with `--no-workshop` have no workspace. The summon-engine strips destructive tools (bash, file writes, etc.) for these sessions, restricting the anima to read-only operations and writ management.
 
 ### Staged Sessions
 
-A job may span multiple sessions when the context window fills up. The stroke record provides continuity between sessions:
+Work may span multiple sessions when the context window fills up. The writ system provides continuity:
 
-- The anima records strokes via tool throughout the job
-- When a session ends with pending strokes, the Clockworks re-summons the anima in a fresh session
-- The next session receives the original job spec plus the stroke record — a structured checklist of what's done and what remains
+- If a session ends without `complete-session` or `fail-writ`, the writ is interrupted (active → ready) and re-dispatched
+- The next session receives the prompt template plus a **progress appendix** — a structured summary of child writ statuses
 - The anima picks up where the previous session left off
-
-The anima does not need to write freeform handoff notes — the stroke record is the handoff.
-
-### Commission Status Flow
-
-```
-posted → in_progress → completed
-                     → failed
-```
 
 ## Sessions
 
-A session is a single manifestation of an anima — the span during which an anima is alive and working. Every interaction with an anima happens through a session, whether it's consulting the steward, dispatching a job, or briefing an anima about an event.
+A session is a single manifestation of an anima — the span during which an anima is alive and working. Every interaction with an anima happens through a session, whether it's consulting the steward, dispatching a writ, or briefing an anima about an event.
 
 ### Session Triggers
 
@@ -233,17 +244,11 @@ The `sessions` table tracks every session with:
 - Start/end times, exit code, token usage, cost, and duration
 - A link to the full session record JSON on disk
 
-For commissions, the `commission_sessions` join table links commissions to their sessions — a commission may involve multiple sessions (staged sessions, retries).
+Every summoned session is bound to a writ via the `writ_id` column. A writ's work may span multiple sessions — the writ tracks continuity across them.
 
 ## Tools
 
 Tools that animas wield during work. Each tool ships with instructions delivered to the anima at manifest time. Tools follow a `<noun>-<verb>` naming convention. All tools are packaged in `@shardworks/nexus-stdlib`:
-
-### Commission Tools
-- **commission-create** — post a commission to the guild
-- **commission-list** — list commissions with optional filters
-- **commission-show** — show details of a specific commission
-- **commission-update** — update a commission's status
 
 ### Anima Tools
 - **anima-create** — create a new anima with assigned training and roles
@@ -264,20 +269,21 @@ Tools that animas wield during work. Each tool ships with instructions delivered
 - **tool-remove** — remove installed tools
 - **tool-list** — list installed tools
 
-### Work Decomposition Tools
-- **work-create** — create a work (top-level decomposition unit)
-- **work-list** / **work-show** / **work-update** — manage works
-- **piece-create** — create a piece (planning unit within a work)
-- **piece-list** / **piece-show** / **piece-update** — manage pieces
-- **job-create** — create a job (dispatch unit within a piece)
-- **job-list** / **job-show** / **job-update** — manage jobs
-- **stroke-create** — record a stroke (atomic action within a job)
-- **stroke-list** / **stroke-show** / **stroke-update** — manage strokes
+### Writ Tools
+- **create-writ** — create a writ or child writ for work tracking
+- **list-writs** — list writs with optional filters (type, status, parent, workshop)
+- **show-writ** — show details of a specific writ
+- **update-writ** — administrative status changes (fail, cancel, reopen)
+- **complete-session** — signal that the current writ's work is done. Mandatory before session end.
+- **fail-writ** — signal that the current writ cannot be completed. Terminal.
 
 ### Clockworks Tools
 - **clock-list** — show pending events
 - **clock-tick** — process the next pending event
 - **clock-run** — process all pending events
+- **clock-start** — start the clockworks daemon
+- **clock-stop** — stop the clockworks daemon
+- **clock-status** — check if the clockworks daemon is running (PID, uptime, log file)
 
 ### Utility Tools
 - **signal** — signal a custom guild event for the Clockworks
@@ -290,13 +296,13 @@ Engines are automated mechanical processes with no AI involvement. Two kinds:
 **Core engines** — fundamental capabilities absorbed into the Nexus framework itself (`@shardworks/nexus-core`). These are not registered in `guild.json` as engines — they are framework internals that the system calls directly:
 
 - **manifest** — assembles an anima's identity for a session (codex, curriculum, temperament, tool instructions → system prompt)
-- **worktree** — creates and manages git worktrees for jobs
+- **worktree** — creates and manages git worktrees for writs
 - **migrate** — applies database migrations to the Ledger
 
 **Clockwork engines** — purpose-built to respond to events via standing orders. Use the `engine()` SDK factory from `@shardworks/nexus-core`. The Clockworks runner calls them automatically when matching events fire. Packaged in `@shardworks/nexus-stdlib`:
 
-- **workshop-prepare** — creates a worktree when a commission is posted (`commission.posted` → `commission.ready`)
-- **workshop-merge** — merges a job branch after the session ends (`commission.session.ended` → `commission.completed` or `commission.failed`)
+- **workshop-prepare** — creates a worktree when a writ is posted (`writ.posted` → `writ.workspace-ready`)
+- **workshop-merge** — merges the writ branch after the writ completes (`writ.completed` → `writ.merged` or `writ.merge-failed`)
 
 ### Session Providers
 
@@ -312,7 +318,7 @@ Role-specific codex entries live in `codex/roles/` and are delivered only to ani
 
 ## The Ledger
 
-The guild's operational database (SQLite). Holds anima records, roster, commission history, work decomposition state, session history, compositions, events, and the audit trail. Lives at `.nexus/nexus.db` in the guildhall. Managed by the migrate engine in core.
+The guild's operational database (SQLite). Holds anima records, roster, writs, session history, compositions, events, and the audit trail. Lives at `.nexus/nexus.db` in the guildhall. Managed by the migrate engine in core.
 
 ### Key Tables
 
@@ -320,14 +326,8 @@ The guild's operational database (SQLite). Holds anima records, roster, commissi
 |-------|--------------|
 | `animas` | Every anima that has ever existed — name, status, composition |
 | `roster` | Active role assignments (filtered view of active animas) |
-| `commissions` | Commission records with status, content, and workshop |
-| `commission_assignments` | Which anima was assigned to which commission |
-| `works` | Top-level work items linked to commissions |
-| `pieces` | Pieces within works — independently plannable chunks |
-| `jobs` | Dispatchable job assignments within pieces |
-| `strokes` | Atomic actions within jobs — progress tracking |
-| `sessions` | Every session — anima, provider, trigger, metrics, cost |
-| `commission_sessions` | Links commissions to their sessions |
+| `writs` | Tracked work items — type, status, parent/child hierarchy, workshop, source, bound session |
+| `sessions` | Every session — anima, provider, trigger, metrics, cost, bound writ |
 | `events` | The Clockworks event queue — every event signaled |
 | `event_dispatches` | Standing order execution records |
 | `audit_log` | Who did what, when |
@@ -342,23 +342,21 @@ An event is an immutable fact: *this happened*. Events are recorded in the Ledge
 
 Two kinds:
 
-- **Framework events** — signaled automatically by the system. Animas cannot signal these. Reserved namespaces: `anima.*`, `commission.*`, `work.*`, `piece.*`, `job.*`, `stroke.*`, `tool.*`, `migration.*`, `guild.*`, `standing-order.*`, `session.*`.
+- **Framework events** — signaled automatically by the system. Animas cannot signal these. Reserved namespaces: `anima.*`, `writ.*`, `tool.*`, `migration.*`, `guild.*`, `standing-order.*`, `session.*`. Note: writ lifecycle events like `task.ready` use guild-defined type names but are emitted by the framework.
 - **Custom events** — declared by the guild in `guild.json` under `clockworks.events`. Animas signal these using the `signal` tool.
 
 ### Key Framework Events
 
 | Event | When it fires | Typical standing order |
 |-------|--------------|----------------------|
-| `commission.posted` | A new commission is created | `run: workshop-prepare` |
-| `commission.ready` | Worktree is set up, commission is ready for work | `summon: artificer` |
-| `commission.session.ended` | A job session finishes (all strokes complete) | `run: workshop-merge` |
-| `commission.completed` | Commission branch merged to main | (guild-defined) |
-| `commission.failed` | Commission failed (merge conflict, error) | (guild-defined) |
-| `work.created` | A work is created in the decomposition hierarchy | (guild-defined) |
-| `piece.ready` | A piece is ready for planning | (guild-defined) |
-| `job.ready` | A job is ready for dispatch | (guild-defined) |
-| `job.completed` | A job completes successfully | (guild-defined) |
-| `stroke.recorded` | A stroke is planned or completed | (guild-defined) |
+| `writ.posted` | A patron posts a writ | `run: workshop-prepare` |
+| `writ.workspace-ready` | Worktree prepared for a writ | `summon: artificer` |
+| `writ.completed` | Any writ completed (generic) | `run: workshop-merge` |
+| `writ.merged` | Writ branch merged to main | (guild-defined) |
+| `writ.merge-failed` | Writ branch merge failed | (guild-defined) |
+| `<type>.ready` | A writ of given type is ready | (guild-defined) |
+| `<type>.completed` | A writ of given type completed | (guild-defined) |
+| `<type>.failed` | A writ of given type failed | (guild-defined) |
 | `session.started` | Any session begins | (guild-defined) |
 | `session.ended` | Any session ends (with metrics) | (guild-defined) |
 | `standing-order.failed` | A standing order execution failed | (guild-defined) |
@@ -367,15 +365,18 @@ Two kinds:
 
 A standing order is a registered response to an event — guild policy that says "when X happens, do Y." Standing orders live in `guild.json` under `clockworks.standingOrders`.
 
-Three verbs:
+Two verbs:
 
 | Verb | What it does |
 |------|-------------|
-| **`run`** | Invokes a clockwork engine. No AI involved — deterministic automation. |
-| **`summon`** | Manifests an anima (by role) and delivers the event as urgent context. The anima is expected to act. |
-| **`brief`** | Manifests an anima (by role) and delivers the event as informational context. The anima decides whether to act. |
+| **`run`** | Invokes a clockwork engine. Any extra keys on the standing order are passed as params to the engine. |
+| **`summon`** | Shorthand for invoking the **summon-engine** — manifests an anima (by role) and delivers the event as context. The anima is expected to act. |
+
+The `summon` verb is syntactic sugar: `{ "summon": "artificer" }` desugars to `{ "run": "summon-engine", "role": "artificer" }`. Any additional keys (like `prompt` or `maxSessions`) pass through as engine params.
 
 Standing orders target **roles**, not named animas — durable across anima turnover.
+
+**Circuit breaker:** The summon-engine will fail a writ after 10 session attempts by default. Override with `"maxSessions": 5` on the standing order.
 
 Example `guild.json` configuration:
 
@@ -388,13 +389,14 @@ Example `guild.json` configuration:
       }
     },
     "standingOrders": [
-      { "on": "commission.posted",         "run": "workshop-prepare" },
-      { "on": "commission.ready",          "summon": "artificer" },
-      { "on": "commission.session.ended",  "run": "workshop-merge" },
-      { "on": "commission.failed",         "brief": "steward" },
-      { "on": "code.reviewed",             "brief": "steward" }
+      { "on": "writ.posted",           "run": "workshop-prepare" },
+      { "on": "writ.workspace-ready",  "summon": "artificer",
+        "prompt": "You have been assigned a writ.\n\n{{writ.title}}\n\n{{writ.description}}" },
+      { "on": "writ.completed",         "run": "workshop-merge" },
+      { "on": "code.reviewed",          "summon": "steward" }
     ]
-  }
+  },
+  "writTypes": {}
 }
 ```
 
@@ -410,13 +412,25 @@ The event name must be declared in `guild.json clockworks.events`. Framework nam
 
 ### Processing Events
 
-Events are not processed automatically. The operator controls when the Clockworks runs:
+Events can be processed manually or automatically via the daemon.
+
+**Manual processing:**
 
 | Command | What it does |
 |---------|-------------|
 | `nsg clock list` | Show all pending (unprocessed) events |
 | `nsg clock tick [id]` | Process the next pending event, or a specific one by id |
 | `nsg clock run` | Process all pending events until the queue is empty |
+
+**Daemon (automatic processing):**
+
+| Command | What it does |
+|---------|-------------|
+| `nsg clock start [--interval <ms>]` | Start the daemon (polls every 2s by default) |
+| `nsg clock stop` | Stop the daemon |
+| `nsg clock status` | Check if the daemon is running |
+
+The daemon runs as a background process, polling the event queue and processing events as they arrive. Use the `clock-status` tool to verify the daemon is active before dispatching work that depends on automatic event processing.
 
 ### Error Handling
 
@@ -469,7 +483,7 @@ Since there are no standing orders, the event is marked as processed with no dis
 {
   "clockworks": {
     "standingOrders": [
-      { "on": "hello.world", "brief": "steward" }
+      { "on": "hello.world", "summon": "steward" }
     ]
   }
 }
@@ -523,7 +537,7 @@ The command is idempotent — safe to run at any time. If everything is already 
 ### What Restore Does NOT Do
 
 - It does not create the Ledger (that's done by `nsg init` and the migrate engine)
-- It does not re-create animas or commissions — those live in the Ledger
+- It does not re-create animas or writs — those live in the Ledger
 - It does not push or pull workshop repos — it only clones them fresh if missing
 
 ## CLI Reference
@@ -539,13 +553,14 @@ The primary interface is the `nsg` command, organized by noun groups:
 | `nsg signal <name>` | Signal a custom guild event |
 | `nsg guild restore` | Restore runtime state after a fresh clone |
 
-### Commission
+### Writ
 | Command | Purpose |
 |---------|---------|
-| `nsg commission create <spec> --workshop <name>` | Post a commission |
-| `nsg commission list` | List commissions |
-| `nsg commission show <id>` | Show commission details |
-| `nsg commission update <id>` | Update a commission |
+| `nsg writ post <spec> --workshop <name>` | Post a workspace-bound writ |
+| `nsg writ post <spec> --no-workshop` | Post a knowledge/planning writ |
+| `nsg writ list` | List writs |
+| `nsg writ show <id>` | Show writ details |
+| `nsg writ update <id> --action <fail\|cancel\|reopen>` | Update a writ |
 
 ### Anima
 | Command | Purpose |
@@ -573,17 +588,12 @@ The primary interface is the `nsg` command, organized by noun groups:
 | `nsg tool remove <name>` | Remove an installed tool |
 | `nsg tool list` | List installed tools |
 
-### Work Decomposition
-| Command | Purpose |
-|---------|---------|
-| `nsg work create/list/show/update` | Manage works |
-| `nsg piece create/list/show/update` | Manage pieces |
-| `nsg job create/list/show/update` | Manage jobs |
-| `nsg stroke create/list/show/update` | Manage strokes |
-
 ### Clockworks
 | Command | Purpose |
 |---------|---------|
 | `nsg clock list` | Show pending events |
 | `nsg clock tick [id]` | Process next pending event (or specific id) |
 | `nsg clock run` | Process all pending events |
+| `nsg clock start [--interval <ms>]` | Start the daemon |
+| `nsg clock stop` | Stop the daemon |
+| `nsg clock status` | Show daemon status |
