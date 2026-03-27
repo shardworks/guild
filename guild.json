@@ -1,6 +1,6 @@
 {
   "name": "shardworks",
-  "nexus": "0.1.85",
+  "nexus": "0.1.87",
   "model": "sonnet",
   "workshops": {
     "guild-monitor": {
@@ -46,7 +46,7 @@
         "clock-start",
         "clock-stop",
         "clock-status",
-        "create-writ",
+        "post-writ",
         "list-writs",
         "show-writ",
         "fail-writ",
@@ -254,6 +254,11 @@
       "installedAt": "2026-03-26T02:54:24.241Z",
       "package": "@shardworks/nexus-stdlib",
       "bundle": "@shardworks/guild-starter-kit@0.1.55"
+    },
+    "post-writ": {
+      "upstream": null,
+      "installedAt": "2026-03-27T15:10:00.000Z",
+      "package": "@shardworks/nexus-stdlib"
     },
     "create-writ": {
       "upstream": null,

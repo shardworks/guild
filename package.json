@@ -6,8 +6,8 @@
     "help": "nsg consult steward"
   },
   "dependencies": {
-    "@shardworks/claude-code-session-provider": "^0.1.80",
-    "@shardworks/nexus": "^0.1.80",
+    "@shardworks/claude-code-session-provider": "^0.1.87",
+    "@shardworks/nexus": "^0.1.87",
     "marked": "^15.0.12"
   }
 }
